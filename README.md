@@ -20,6 +20,28 @@ dotnet test Boardfolio.Api.Tests/Boardfolio.Api.Tests.csproj
 
 Tests create isolated SQLite databases and exercise real account registration, token login, ownership checks, costs, and import behavior.
 
+## Branching and releases
+
+`main` is the stable integration branch. Create numbered feature branches from an up-to-date `main`, using the part of the product as the prefix:
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c app-feature-001
+```
+
+Use `app-feature-###` for Expo client work and `api-feature-###` for API work. Keep each branch focused, open a pull request into `main`, and delete the branch after it is merged. Increment the number for the next feature; the number identifies the work and is not the release version.
+
+Create a release branch from `main` only when preparing a version:
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c app-release-1.0.0
+```
+
+Use `app-release-X.Y.Z` and `api-release-X.Y.Z`, following semantic versioning. A release branch should contain only release validation and necessary fixes. After merging it into `main`, tag the merge commit with the matching product prefix, such as `app-v1.0.0` or `api-v1.1.0`.
+
 ## Accounts and mobile authentication
 
 1. `POST /api/auth/register` with `email` and `password` (at least 10 characters with upper/lowercase letters, a digit, and a symbol).

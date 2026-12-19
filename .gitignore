@@ -6,3 +6,8 @@
 **/TestResults/
 node_modules/
 artifacts/
+
+# Local development tooling
+**/.vscode/
+**/.claude/
+**/AGENTS.md
