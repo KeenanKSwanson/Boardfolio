@@ -79,11 +79,12 @@ public class TrackingApiTests
 
     private HttpClient Client() => factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
 
-    private async Task<HttpClient> Account()
+    private async Task<HttpClient> Account(string? email = null)
     {
         var client = Client();
-        var credentials = new { email = $"{Guid.NewGuid():N}@example.test", password = "Test-only-Password42!" };
-        (await client.PostAsJsonAsync("/api/auth/register", credentials)).EnsureSuccessStatusCode();
+        var credentials = new { email = email ?? $"{Guid.NewGuid():N}@example.test", password = "Test-only-Password42!" };
+        var registration = await client.PostAsJsonAsync("/api/auth/register", credentials);
+        Assert.AreEqual(HttpStatusCode.OK, registration.StatusCode, await registration.Content.ReadAsStringAsync());
         var login = await client.PostAsJsonAsync("/api/auth/login?useCookies=false", credentials);
         login.EnsureSuccessStatusCode();
         var token = (await login.Content.ReadFromJsonAsync<JsonObject>())!["accessToken"]!.GetValue<string>();
@@ -102,9 +103,25 @@ public class TrackingApiTests
     {
         using var client = Client();
         Assert.AreEqual(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/builds")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me")).StatusCode);
         Assert.AreEqual(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/costs")).StatusCode);
         var catalog = await client.GetFromJsonAsync<JsonObject>("/api/switches?search=MX");
         Assert.AreEqual(3, catalog!["switches"]!.AsArray().Count);
+    }
+
+    [TestMethod]
+    public async Task AccountProfileReturnsStableAccountIdentity()
+    {
+        var email = $"{Guid.NewGuid():N}@example.test";
+        using var client = await Account(email);
+
+        var first = await client.GetFromJsonAsync<JsonObject>("/api/me");
+        var second = await client.GetFromJsonAsync<JsonObject>("/api/me");
+
+        Assert.IsTrue(Guid.TryParse(first!["id"]!.GetValue<string>(), out var id));
+        Assert.AreNotEqual(Guid.Empty, id);
+        Assert.AreEqual(email, first["email"]!.GetValue<string>());
+        Assert.AreEqual(first["id"]!.GetValue<string>(), second!["id"]!.GetValue<string>());
     }
 
     [TestMethod]

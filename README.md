@@ -26,6 +26,7 @@ Tests create isolated SQLite databases and exercise real account registration, t
 2. `POST /api/auth/login?useCookies=false` with the same fields.
 3. Send `Authorization: Bearer <accessToken>` for private endpoints.
 4. Refresh using `POST /api/auth/refresh` and the returned `refreshToken`.
+5. Read `GET /api/me` for the signed-in account's stable ID and current email. Clients should use the ID, not the email, to scope account-backed local records.
 
 These are ASP.NET Core Identity opaque tokens, not JWTs. The mobile app should use platform secure storage for refresh tokens and clear local authentication state on logout. Build ownership comes from authenticated claims, never a request-supplied user ID. Controllers require bearer authentication even though Identity also exposes cookie login.
 
@@ -35,6 +36,7 @@ Email confirmation and password-reset delivery require a real email sender befor
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| GET | `/api/me` | Read the signed-in account's stable ID and current email |
 | GET | `/api/switches?search=MX&page=1&pageSize=200` | Public paginated catalog with a catalog version |
 | GET | `/api/switches/version` | Check the complete catalog version before refreshing a device cache |
 | GET, POST | `/api/builds` | List the account's builds or create a build |
