@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Boardfolio.Api.Data;
 using Boardfolio.Api.DataAccessors;
 using Boardfolio.Api.Models;
@@ -7,8 +5,15 @@ using Boardfolio.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using System.Reflection;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var apiVersion = typeof(Program).Assembly
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+    .InformationalVersion ?? "1.0.0";
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -52,6 +57,15 @@ builder.Services.AddRateLimiter(options =>
         {
             PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
         }));
+});
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info.Title = "Boardfolio API";
+        document.Info.Version = apiVersion;
+        return Task.CompletedTask;
+    });
 });
 
 var app = builder.Build();
